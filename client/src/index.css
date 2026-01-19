@@ -1,0 +1,376 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Animações para efeitos de armas */
+@keyframes explode {
+  0% {
+    transform: scale(0.2) translate(-50%, -50%);
+    opacity: 0.9;
+  }
+  25% {
+    transform: scale(1.2) translate(-40%, -40%);
+    opacity: 0.8;
+  }
+  75% {
+    transform: scale(1.5) translate(-45%, -45%);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(0.8) translate(-50%, -50%);
+    opacity: 0;
+  }
+}
+
+@keyframes swing {
+  0% { transform: rotate(-30deg); }
+  50% { transform: rotate(30deg); }
+  100% { transform: rotate(-30deg); }
+}
+
+@keyframes slice {
+  0% { 
+    width: 0;
+    opacity: 0;
+  }
+  50% {
+    width: 100%;
+    opacity: 1;
+  }
+  100% {
+    width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes arrowFlight {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.3;
+  }
+  20% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0.3;
+  }
+}
+
+/* Classes de utilidade para efeitos de armas */
+.weapon-effect {
+  position: absolute;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.arrow {
+  animation: arrowFlight 0.5s forwards;
+}
+
+.explosion {
+  animation: explode 0.8s forwards;
+}
+
+.axe-swing {
+  animation: swing 0.4s ease-in-out;
+}
+
+.slice-effect {
+  animation: slice 0.3s ease-in-out;
+}
+
+/* Estilo para mensagens de dano */
+.damage-text {
+  position: absolute;
+  color: white;
+  font-weight: bold;
+  text-shadow: 0 0 3px black;
+  animation: fadeOut 1s forwards;
+  pointer-events: none;
+}
+
+
+
+@layer base {
+  * {
+    @apply border-border;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    position: fixed;
+  }
+
+  body {
+    @apply font-sans antialiased bg-gray-900 text-foreground;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    position: fixed;
+    touch-action: manipulation;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: none;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23232323' fill-opacity='0.2'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  
+  :root {
+    --player-color: rgb(59, 130, 246);
+    --player-text: rgb(234, 234, 234);
+    --enemy-goblin-color: rgb(178, 34, 34);
+    --enemy-skeleton-color: rgb(139, 0, 0);
+    --boss-color: rgb(220, 20, 60);
+    --boss-text: rgb(255, 255, 0);
+    --treasure-color: rgb(255, 215, 0);
+    --treasure-text: rgb(0, 0, 0);
+    --floor-color: rgb(48, 48, 48);
+    --wall-color: rgb(32, 32, 32);
+    --door-color: rgb(139, 69, 19);
+  }
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  position: fixed;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+/* Estilos de jogo */
+.game-container {
+  @apply relative flex flex-col items-center w-full h-full mx-auto;
+  max-width: 1200px;
+}
+
+.dungeon-map {
+  @apply relative bg-gray-800 rounded shadow-lg border-2 border-gray-700;
+  max-width: 95vw;
+  min-height: 300px;
+  overflow: hidden;
+}
+
+/* Design das células */
+.cell {
+  @apply flex items-center justify-center font-bold text-center relative overflow-hidden;
+  transition: all 0.3s ease;
+}
+
+.cell-floor {
+  background-color: var(--floor-color);
+}
+
+.cell-wall {
+  background-color: var(--wall-color);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.cell-door {
+  background-color: var(--door-color);
+  box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+}
+
+.cell-player {
+  background-color: var(--player-color);
+  color: var(--player-text);
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  animation: pulse 1.5s infinite alternate;
+  z-index: 10;
+}
+
+.cell-enemy-goblin {
+  background-color: var(--enemy-goblin-color);
+  color: white;
+  text-shadow: 0 0 3px black;
+}
+
+.cell-enemy-skeleton {
+  background-color: var(--enemy-skeleton-color);
+  color: white;
+  text-shadow: 0 0 3px black;
+}
+
+.cell-boss {
+  background-color: var(--boss-color);
+  color: var(--boss-text);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+  animation: glow 2s infinite alternate;
+}
+
+.cell-treasure {
+  color: var(--treasure-color);
+  text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
+}
+
+/* Efeitos visuais */
+@keyframes pulse {
+  from { transform: scale(0.95); }
+  to { transform: scale(1.05); }
+}
+
+@keyframes glow {
+  0% { box-shadow: 0 0 5px rgba(255, 0, 0, 0.7); }
+  50% { box-shadow: 0 0 20px rgba(255, 0, 0, 0.9); }
+  100% { box-shadow: 0 0 5px rgba(255, 0, 0, 0.7); }
+}
+
+/* Animação especial para o boss de treino */
+@keyframes boss-glow {
+  0% { 
+    box-shadow: 0 0 8px rgba(128, 0, 255, 0.7);
+    transform: scale(1.05);
+  }
+  25% {
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+    transform: scale(1.08);
+  }
+  50% { 
+    box-shadow: 0 0 20px rgba(128, 0, 255, 0.9);
+    transform: scale(1.1);
+  }
+  75% {
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+    transform: scale(1.08);
+  }
+  100% { 
+    box-shadow: 0 0 8px rgba(128, 0, 255, 0.7);
+    transform: scale(1.05);
+  }
+}
+
+.animate-glow {
+  animation: boss-glow 3s infinite ease-in-out;
+}
+
+/* Status do jogo e interface */
+.game-status {
+  @apply w-full mt-2 p-2 rounded bg-gray-800 text-white;
+}
+
+.status-bar {
+  @apply h-3 rounded overflow-hidden bg-gray-700 relative;
+}
+
+.health-bar {
+  @apply bg-red-600 absolute top-0 left-0 h-full transition-all duration-300;
+}
+
+.boss-health-bar {
+  @apply bg-red-800 absolute top-0 left-0 h-full transition-all duration-300;
+}
+
+.weapons-display {
+  @apply flex items-center gap-2 bg-gray-700 rounded p-1 mt-1;
+}
+
+.weapon-item {
+  @apply px-2 py-1 rounded text-xs;
+}
+
+.weapon-active {
+  @apply bg-blue-600 text-white;
+}
+
+.weapon-inactive {
+  @apply bg-gray-600 text-gray-200;
+}
+
+/* Controles touch */
+.touch-controls {
+  @apply fixed bottom-0 left-0 right-0 flex justify-between items-center p-4;
+  z-index: 50;
+}
+
+.direction-pad {
+  @apply grid grid-cols-3 gap-1;
+}
+
+.action-button {
+  @apply rounded-full w-16 h-16 flex items-center justify-center bg-red-700 text-white shadow-lg;
+}
+
+.direction-button {
+  @apply rounded-full w-12 h-12 flex items-center justify-center bg-blue-700 text-white shadow-lg;
+}
+
+/* Mensagens do jogo */
+.game-message {
+  @apply fixed top-10 right-4 p-3 rounded shadow-lg text-white font-medium;
+  max-width: 300px;
+  background-color: rgba(0, 0, 0, 0.7);
+  animation: fadeOut 3s forwards;
+  z-index: 100;
+}
+
+@keyframes fadeOut {
+  0% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+canvas {
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+/* Prevent text selection on mobile */
+* {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* Make sure inputs and textareas can still be selected */
+input, textarea {
+  -webkit-user-select: auto;
+  -moz-user-select: auto;
+  -ms-user-select: auto;
+  user-select: auto;
+}
+
+/* Fix iOS rubber band scrolling effect */
+html, body {
+  position: fixed;
+  overflow: hidden;
+}
+
+/* Efeito de tremor de tela para o boss */
+@keyframes screen-shake {
+  0% { transform: translate(0, 0); }
+  10% { transform: translate(-2px, -2px); }
+  20% { transform: translate(2px, 2px); }
+  30% { transform: translate(-2px, 2px); }
+  40% { transform: translate(2px, -2px); }
+  50% { transform: translate(-2px, 0); }
+  60% { transform: translate(2px, 0); }
+  70% { transform: translate(0, -2px); }
+  80% { transform: translate(0, 2px); }
+  90% { transform: translate(-2px, -2px); }
+  100% { transform: translate(0, 0); }
+}
+
+.screen-shake {
+  animation: screen-shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Treasure Chest -->
+  <rect x="20" y="40" width="60" height="40" fill="#d97706" stroke="#92400e" stroke-width="3" rx="5"/>
+  <rect x="25" y="30" width="50" height="20" fill="#f59e0b" stroke="#92400e" stroke-width="3" rx="5"/>
+  
+  <!-- Chest details -->
+  <line x1="50" y1="40" x2="50" y2="80" stroke="#92400e" stroke-width="2"/>
+  <circle cx="50" cy="60" r="5" fill="#fef3c7" stroke="#92400e" stroke-width="1"/>
+  
+  <!-- Glow effect -->
+  <circle cx="50" cy="50" r="38" fill="none" stroke="#fbbf24" stroke-width="2" opacity="0.6">
+    <animate attributeName="r" values="32;38;32" dur="3s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.4;0.7;0.4" dur="3s" repeatCount="indefinite"/>
+  </circle>
+</svg>
