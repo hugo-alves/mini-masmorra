@@ -325,19 +325,28 @@ export const useAudio = create<AudioState>((set, get) => ({
   
   // Inicialização dos sons
   initAudioAssets: () => {
-    // Função para criar e carregar um som
-    const createAudio = (src: string, volume: number = 0.5): HTMLAudioElement => {
-      const audio = new Audio(src);
-      audio.volume = volume * get().masterVolume;
-      return audio;
+    // Função para criar e carregar um som com tratamento de erro
+    const createAudio = (src: string, volume: number = 0.5): HTMLAudioElement | null => {
+      try {
+        const audio = new Audio(src);
+        audio.volume = volume * get().masterVolume;
+        // Handle missing files gracefully
+        audio.onerror = () => {
+          console.log(`Audio file not found: ${src} (this is OK)`);
+        };
+        return audio;
+      } catch (e) {
+        console.log(`Failed to create audio for ${src}`);
+        return null;
+      }
     };
     
     // Configurar ambientes
     const dungeon = createAudio('/sounds/dungeon_ambience.mp3', 0.3);
-    dungeon.loop = true;
-    
+    if (dungeon) dungeon.loop = true;
+
     const boss = createAudio('/sounds/boss_ambience.mp3', 0.4);
-    boss.loop = true;
+    if (boss) boss.loop = true;
     
     // Configurar sons
     set({

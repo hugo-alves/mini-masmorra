@@ -7,6 +7,125 @@ import { WeaponEffects } from "./components/game/WeaponEffects";
 import { BossEffects } from "./components/game/BossEffects";
 import "@fontsource/inter";
 
+// Character definitions - each has emojis for different directions AND unique attack effects
+const CHARACTERS = [
+  {
+    id: 'knight',
+    name: 'Cavaleiro',
+    emoji: { up: '⚔️', down: '🛡️', left: '🗡️', right: '⚔️' },
+    color: 'bg-blue-700',
+    description: 'Corajoso e forte!',
+    attacks: {
+      basic: '🗡️',      // Espada
+      bow: '🏹',         // Arco e flecha
+      bombs: '💣',       // Bomba normal
+      axe: '🪓',         // Machado
+      hit: '💥'          // Efeito de impacto
+    }
+  },
+  {
+    id: 'wizard',
+    name: 'Mago',
+    emoji: { up: '🧙', down: '🧙', left: '🧙', right: '🧙' },
+    color: 'bg-purple-700',
+    description: 'Misterioso e poderoso!',
+    attacks: {
+      basic: '🪄',       // Varinha mágica
+      bow: '⚡',         // Raio mágico
+      bombs: '🔥',       // Bola de fogo
+      axe: '🌟',         // Explosão estelar
+      hit: '✨'          // Faíscas mágicas
+    }
+  },
+  {
+    id: 'ninja',
+    name: 'Ninja',
+    emoji: { up: '🥷', down: '🥷', left: '🥷', right: '🥷' },
+    color: 'bg-gray-700',
+    description: 'Rápido e silencioso!',
+    attacks: {
+      basic: '🌀',       // Ataque giratório
+      bow: '🎯',         // Shuriken
+      bombs: '💨',       // Bomba de fumo
+      axe: '⚔️',         // Katana dupla
+      hit: '💫'          // Estrelas
+    }
+  },
+  {
+    id: 'robot',
+    name: 'Robot',
+    emoji: { up: '🤖', down: '🤖', left: '🤖', right: '🤖' },
+    color: 'bg-cyan-700',
+    description: 'Beep boop!',
+    attacks: {
+      basic: '🔧',       // Chave inglesa
+      bow: '📡',         // Raio laser
+      bombs: '⚙️',       // Engrenagem explosiva
+      axe: '🦾',         // Braço mecânico
+      hit: '⚡'          // Eletricidade
+    }
+  },
+  {
+    id: 'alien',
+    name: 'Alien',
+    emoji: { up: '👽', down: '👽', left: '👽', right: '👽' },
+    color: 'bg-green-700',
+    description: 'De outro planeta!',
+    attacks: {
+      basic: '🛸',       // Mini UFO
+      bow: '☄️',         // Meteoro
+      bombs: '🌀',       // Buraco negro
+      axe: '👾',         // Invasor espacial
+      hit: '💚'          // Energia alien
+    }
+  },
+  {
+    id: 'princess',
+    name: 'Princesa',
+    emoji: { up: '👸', down: '👸', left: '👸', right: '👸' },
+    color: 'bg-pink-600',
+    description: 'Elegante e forte!',
+    attacks: {
+      basic: '👑',       // Coroa
+      bow: '💖',         // Coração voador
+      bombs: '🌸',       // Explosão de flores
+      axe: '💎',         // Diamante cortante
+      hit: '💗'          // Coração
+    }
+  },
+  {
+    id: 'dragon',
+    name: 'Dragão',
+    emoji: { up: '🐉', down: '🐲', left: '🐉', right: '🐲' },
+    color: 'bg-orange-700',
+    description: 'Fogo e escamas!',
+    attacks: {
+      basic: '🔥',       // Chama
+      bow: '☄️',         // Bola de fogo
+      bombs: '🌋',       // Erupção
+      axe: '🦷',         // Mordida
+      hit: '🔥'          // Fogo
+    }
+  },
+  {
+    id: 'cat',
+    name: 'Gato',
+    emoji: { up: '🐱', down: '😺', left: '🐱', right: '😺' },
+    color: 'bg-amber-600',
+    description: 'Miau! Aventureiro!',
+    attacks: {
+      basic: '🐾',       // Patada
+      bow: '🧶',         // Bola de lã
+      bombs: '😾',       // Gato zangado
+      axe: '🐟',         // Peixe (!)
+      hit: '😹'          // Gato feliz
+    }
+  }
+];
+
+// Export character type for other components
+export type CharacterType = typeof CHARACTERS[number];
+
 // Simple App component - just shows the dungeon
 function App() {
   // Referências para controlar transições de nível e ambiente sonoro
@@ -42,6 +161,15 @@ function App() {
   const [gameOver, setGameOver] = useState(false);
   const [showDifficultySelector, setShowDifficultySelector] = useState(false);
   const [selectedDifficulty, setSelectedDifficulty] = useState(1);
+
+  // Character selection state
+  const [showCharacterSelect, setShowCharacterSelect] = useState(true);
+  const [selectedCharacter, setSelectedCharacter] = useState(CHARACTERS[0]);
+
+  // Get current character emoji based on orientation
+  const getPlayerEmoji = useCallback(() => {
+    return selectedCharacter.emoji[playerOrientation as keyof typeof selectedCharacter.emoji] || selectedCharacter.emoji.right;
+  }, [selectedCharacter, playerOrientation]);
   
   // Initializar o sistema de áudio
   useEffect(() => {
@@ -203,19 +331,17 @@ function App() {
               break;
           }
           
-          // Disparar evento visual de arma antes do ataque real
-          if (currentWeapon) {
-            const attackEvent = new CustomEvent("weaponAttack", {
-              detail: {
-                weaponType: currentWeapon,
-                targetX,
-                targetY
-              }
-            });
-            window.dispatchEvent(attackEvent);
-            console.log(`Disparando evento visual para arma: ${currentWeapon}`);
-          }
-          
+          // Disparar evento visual de arma antes do ataque real (incluindo ataque básico)
+          const attackEvent = new CustomEvent("weaponAttack", {
+            detail: {
+              weaponType: currentWeapon || 'basic',
+              targetX,
+              targetY
+            }
+          });
+          window.dispatchEvent(attackEvent);
+          console.log(`Disparando evento visual para arma: ${currentWeapon || 'basic'}`);
+
           attack();
           setLastAttackTime(now);
         }
@@ -292,19 +418,17 @@ function App() {
               break;
           }
           
-          // Disparar evento visual de arma antes do ataque real
-          if (currentWeapon) {
-            const attackEvent = new CustomEvent("weaponAttack", {
-              detail: {
-                weaponType: currentWeapon,
-                targetX,
-                targetY
-              }
-            });
-            window.dispatchEvent(attackEvent);
-            console.log(`Disparando evento visual para arma (toque): ${currentWeapon}`);
-          }
-          
+          // Disparar evento visual de arma antes do ataque real (incluindo básico)
+          const attackEvent = new CustomEvent("weaponAttack", {
+            detail: {
+              weaponType: currentWeapon || 'basic',
+              targetX,
+              targetY
+            }
+          });
+          window.dispatchEvent(attackEvent);
+          console.log(`Disparando evento visual para arma (toque): ${currentWeapon || 'basic'}`);
+
           attack();
           // Atualizar o último momento de ataque
           setLastAttackTime(now);
@@ -372,11 +496,49 @@ function App() {
       onTouchEnd={handleTouchEnd}
     >
       {/* Componentes de efeitos visuais */}
-      <WeaponEffects />
+      <WeaponEffects characterAttacks={selectedCharacter.attacks} />
       <BossEffects />
-      
+
       {/* Botão de ajuda */}
       <GameHelpDialog />
+
+      {/* Character Selection Screen */}
+      {showCharacterSelect && (
+        <div className="fixed inset-0 bg-gray-900 bg-opacity-95 z-50 flex flex-col items-center justify-center p-4">
+          <h1 className="text-2xl md:text-4xl font-bold mb-2 text-yellow-400">🏰 Mini Masmorra 🏰</h1>
+          <h2 className="text-lg md:text-2xl mb-6 text-white">Escolhe o teu personagem!</h2>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 max-w-2xl mb-6">
+            {CHARACTERS.map((char) => (
+              <button
+                key={char.id}
+                onClick={() => setSelectedCharacter(char)}
+                className={`p-3 md:p-4 rounded-xl transition-all duration-200 transform hover:scale-105 ${
+                  selectedCharacter.id === char.id
+                    ? `${char.color} ring-4 ring-yellow-400 scale-105`
+                    : 'bg-gray-700 hover:bg-gray-600'
+                }`}
+              >
+                <div className="text-3xl md:text-4xl mb-1">{char.emoji.right}</div>
+                <div className="text-sm md:text-base font-bold">{char.name}</div>
+                <div className="text-xs text-gray-300">{char.description}</div>
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => setShowCharacterSelect(false)}
+            className="px-8 py-3 bg-green-600 hover:bg-green-500 rounded-xl text-xl font-bold transition-all duration-200 transform hover:scale-105 shadow-lg"
+          >
+            🎮 Jogar!
+          </button>
+
+          <p className="mt-4 text-gray-400 text-sm">
+            Personagem selecionado: <span className="text-yellow-400 font-bold">{selectedCharacter.name}</span> {selectedCharacter.emoji.right}
+          </p>
+        </div>
+      )}
+
       <h1 className="text-lg md:text-2xl font-bold my-1 md:my-4">Mini Masmorra</h1>
       
       {/* Level selector for quick testing */}
@@ -588,25 +750,10 @@ function App() {
                 
                 // Set cell appearance based on content
                 if (isPlayer) {
-                  // Display different character based on player orientation
-                  switch(playerOrientation) {
-                    case 'up':
-                      content = "↑";
-                      break;
-                    case 'right':
-                      content = "→";
-                      break;
-                    case 'down':
-                      content = "↓";
-                      break;
-                    case 'left':
-                      content = "←";
-                      break;
-                    default:
-                      content = "P";
-                  }
-                  bgColor = "bg-blue-700";
-                  textColor = "text-yellow-300 font-bold";
+                  // Display selected character emoji based on orientation
+                  content = getPlayerEmoji();
+                  bgColor = selectedCharacter.color;
+                  textColor = "text-2xl";
                 } else if (hasTreasure) {
                   content = "T";
                   bgColor = cell === 0 ? "bg-gray-800" : cell === 2 ? "bg-amber-800" : "bg-gray-600";
@@ -758,23 +905,21 @@ function App() {
                           break;
                       }
                       
-                      // Disparar evento visual de arma antes do ataque real
-                      if (currentWeapon) {
-                        const attackEvent = new CustomEvent("weaponAttack", {
-                          detail: {
-                            weaponType: currentWeapon,
-                            targetX,
-                            targetY
-                          }
-                        });
-                        window.dispatchEvent(attackEvent);
-                        console.log(`Disparando evento visual para arma (botão): ${currentWeapon}`);
-                      }
-                      
+                      // Disparar evento visual de arma antes do ataque real (incluindo básico)
+                      const attackEvent = new CustomEvent("weaponAttack", {
+                        detail: {
+                          weaponType: currentWeapon || 'basic',
+                          targetX,
+                          targetY
+                        }
+                      });
+                      window.dispatchEvent(attackEvent);
+                      console.log(`Disparando evento visual para arma (botão): ${currentWeapon || 'basic'}`);
+
                       useDungeon.getState().attack();
                     }}
                   >
-                    Atacar {weapons.currentWeapon === 'bow' ? '🏹' : weapons.currentWeapon === 'bombs' ? '💣' : weapons.currentWeapon === 'axe' ? '🪓' : '🗡️'}
+                    Atacar {weapons.currentWeapon ? selectedCharacter.attacks[weapons.currentWeapon as keyof typeof selectedCharacter.attacks] : selectedCharacter.attacks.basic}
                   </button>
                   
                   <div className="text-xs text-center text-gray-400 mt-1">
@@ -979,8 +1124,14 @@ function App() {
               <span><span className="text-sm md:text-lg">·</span>=Chão</span>
               <span><span className="text-sm md:text-lg text-yellow-200">□</span>=Porta</span>
             </div>
-            <div className="flex flex-wrap gap-1 md:gap-2 mt-1">
-              <span><span className="text-sm md:text-lg text-yellow-300 font-bold">←↑→↓</span>=Tu</span>
+            <div className="flex flex-wrap gap-1 md:gap-2 mt-1 items-center">
+              <span><span className="text-sm md:text-lg">{selectedCharacter.emoji.right}</span>=Tu ({selectedCharacter.name})</span>
+              <button
+                onClick={() => setShowCharacterSelect(true)}
+                className="px-2 py-0.5 bg-purple-600 hover:bg-purple-500 rounded text-xs"
+              >
+                Mudar
+              </button>
               <span><span className="text-sm md:text-lg text-yellow-400 font-bold">T</span>=Tesouro</span>
             </div>
             <div className="flex flex-wrap gap-1 md:gap-2 mt-1">

@@ -103,61 +103,6 @@ interface DungeonState {
   generateArsenal: () => void; // Gerar sala de arsenal para testar armas
 }
 
-// Função para lidar com a derrota do boss
-const handleBossDefeat = (
-  enemy: Enemy, 
-  set: (fn: (state: DungeonState) => Partial<DungeonState>) => void, 
-  get: () => DungeonState
-) => {
-  console.log("Boss defeated!");
-  
-  // Tocar som de derrota do boss
-  try {
-    if (useAudio && useAudio.getState) {
-      const audioState = useAudio.getState();
-      if (audioState && audioState.playBossDefeat) {
-        audioState.playBossDefeat();
-      }
-    }
-  } catch (e) {
-    console.error("Error playing boss defeat sound:", e);
-  }
-  
-  // Derrotar o inimigo boss
-  set(state => ({
-    enemies: state.enemies.map(e => 
-      e.id === enemy.id ? { ...e, defeated: true } : e
-    ),
-    enemiesDefeated: state.enemiesDefeated + 1
-  }));
-  
-  // Desbloquear armas especiais com base no nível do boss
-  const currentLevel = get().currentLevel;
-  let unlockedWeapon: WeaponType = null;
-  
-  if (currentLevel === 3) {
-    // Nível 3 (1° boss) - Desbloquear o arco
-    unlockedWeapon = 'bow';
-  } else if (currentLevel === 15) {
-    // Nível 15 (5° boss) - Desbloquear bombas
-    unlockedWeapon = 'bombs';
-  } else if (currentLevel === 30) {
-    // Nível 30 (10° boss) - Desbloquear machado
-    unlockedWeapon = 'axe';
-  }
-  
-  if (unlockedWeapon) {
-    set(state => ({
-      weapons: {
-        ...state.weapons,
-        [unlockedWeapon]: true,
-        currentWeapon: unlockedWeapon
-      }
-    }));
-    console.log(`Você desbloqueou uma nova arma: ${unlockedWeapon}!`);
-  }
-};
-
 export const useDungeon = create<DungeonState>((set, get) => ({
     mapWidth: 15,
     mapHeight: 15,
@@ -763,15 +708,17 @@ export const useDungeon = create<DungeonState>((set, get) => ({
       
       // Verificar se precisamos adicionar uma arma específica ao mapa
       // depois de derrotar um boss (verificando o nível atual e se a arma já foi obtida)
-      const bossNumber = Math.ceil(currentLevel / 3);  // Qual número de boss corresponde a esse nível
-      const previousBoss = bossNumber - 1; // Boss anterior que já derrotamos
+      // isBossLevel já foi declarado acima
       const { weapons } = get();
-      
-      console.log(`Nível atual: ${currentLevel}, número do boss: ${bossNumber}, boss anterior: ${previousBoss}`);
-      
-      // Adicionar arma com base no boss anterior que foi derrotado
-      // Se estamos no nível 4 (após derrotar o boss do nível 3), adicionar o arco e flecha
-      if (previousBoss === 1 && !weapons.bow) {
+
+      console.log(`Nível atual: ${currentLevel}, é nível de boss: ${isBossLevel}`);
+
+      // Adicionar arma com base no boss que foi derrotado
+      // Armas só aparecem em níveis NÃO-boss após derrotar o boss correspondente
+      // Bow: após boss 1 (nível 3) → aparece nos níveis 4-5
+      // Bombs: após boss 5 (nível 15) → aparece nos níveis 16-17
+      // Axe: após boss 10 (nível 30) → aparece nos níveis 31-32
+      if (!isBossLevel && currentLevel >= 4 && currentLevel <= 5 && !weapons.bow) {
         // 1° boss (nível 3) - Adicionar arco e flecha no próximo nível (4)
         console.log("Adicionando Arco e Flecha ao mapa! (B)");
         
@@ -832,8 +779,8 @@ export const useDungeon = create<DungeonState>((set, get) => ({
           console.log("Arco colocado forçadamente perto do jogador: (3, 1)");
         }
       }
-      else if (previousBoss === 5 && !weapons.bombs) {
-        // 5° boss (nível 15) - Adicionar bombas no próximo nível (16)
+      else if (!isBossLevel && currentLevel >= 16 && currentLevel <= 17 && !weapons.bombs) {
+        // Após boss 5 (nível 15) - Adicionar bombas nos níveis 16-17
         console.log("Adicionando Bombas ao mapa! (O)");
         
         // Usar o mesmo padrão que o arco para garantir que seja colocado
@@ -892,8 +839,8 @@ export const useDungeon = create<DungeonState>((set, get) => ({
           console.log("Bombas colocadas forçadamente perto do jogador: (3, 1)");
         }
       }
-      else if (previousBoss === 10 && !weapons.axe) {
-        // 10° boss (nível 30) - Adicionar machado no próximo nível (31)
+      else if (!isBossLevel && currentLevel >= 31 && currentLevel <= 32 && !weapons.axe) {
+        // Após boss 10 (nível 30) - Adicionar machado nos níveis 31-32
         console.log("Adicionando Machado ao mapa! (X)");
         
         // Garantir a mesma colocação confiável

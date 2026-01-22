@@ -8,10 +8,11 @@ import { useDungeon, TileType } from "../../lib/stores/useDungeon";
 const DungeonGenerator = () => {
   const { generateDungeon } = useDungeon();
   
-  // Generate a new dungeon when the component mounts
+  // Generate a new dungeon when the component mounts (run once)
   useEffect(() => {
     generateDungeon();
-  }, [generateDungeon]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   
   return null;
 };
